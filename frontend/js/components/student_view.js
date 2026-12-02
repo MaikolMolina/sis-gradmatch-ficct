@@ -25,8 +25,7 @@ const StudentView = {
 
     // 1. Degree Progress Timeline View
     async renderTimeline(container) {
-        const currentReg = Store.state.currentUser?.registro;
-        const profile = (currentReg ? Store.state.data.profiles.find(p => p.registro === currentReg) : null) || Store.state.data.profiles[0];
+        const profile = Store.getActiveStudentProfile();
         const student = Store.state.currentUser || Store.demoAccounts['estudiante.molina'];
 
         const approvedChapters = profile.chapters.filter(c => c.status === 'APROBADO').length;
@@ -264,6 +263,9 @@ const StudentView = {
 
     // 2. Profile Submission Form View
     async renderProfileUpload(container) {
+        const activeProfile = Store.getActiveStudentProfile() || {};
+        const defaultTitle = (activeProfile.title || '').replace(/"/g, '&quot;');
+        const defaultAbstract = activeProfile.abstract || '';
         container.innerHTML = `
             <div class="page-header">
                 <div>
@@ -287,12 +289,12 @@ const StudentView = {
 
                 <div class="form-group">
                     <label class="form-label">Título Propuesto del Proyecto de Grado:</label>
-                    <input type="text" class="form-input" id="profile-title" value="Sistema Inteligente para la Gestión de Proyectos de Grado y Asignación Automatizada Estudiante-Tutor mediante Machine Learning">
+                    <input type="text" class="form-input" id="profile-title" value="${defaultTitle}" placeholder="Ingrese el título de su Proyecto de Grado">
                 </div>
 
                 <div class="form-group">
                     <label class="form-label">Resumen Ejecutivo y Objetivos (Para Extracción de Vectores Semánticos NLP):</label>
-                    <textarea class="form-textarea" rows="4" id="profile-summary">El presente trabajo diseña e implementa una plataforma web y móvil inteligente para la Carrera de Ingeniería en Sistemas de la FICCT - UAGRM. Integra procesamiento de lenguaje natural y modelos de similitud coseno vectorial para emparejar perfiles postulantes con la especialidad docente, reduciendo los tiempos de tramitación de 14 semanas a menos de 48 horas.</textarea>
+                    <textarea class="form-textarea" rows="4" id="profile-summary" placeholder="Describa el objetivo general, metodología y alcance de su proyecto...">${defaultAbstract}</textarea>
                 </div>
 
                 <div style="background: #f0fdf4; border: 1px solid #86efac; border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
@@ -349,7 +351,7 @@ const StudentView = {
             btn.innerHTML = '⏳ Subiendo perfil al servidor...';
 
             let uploadedUrl = '/storage/drafts/Borrador_Consolidado_Tesis_Molina.pdf';
-            let fileName = 'Perfil_Proyecto_Grado_Molina.pdf';
+            let fileName = `Perfil_Proyecto_Grado_${activeProfile.registro || 'Estudiante'}.pdf`;
             const profileFile = (fileInput.files && fileInput.files[0]) ? fileInput.files[0] : selectedFile;
 
             if (profileFile) {
@@ -397,23 +399,13 @@ const StudentView = {
 
     // 3. Draft Submission View with REAL MULTI-FILE UPLOAD TO BACKEND
     async renderDraftSubmit(container) {
-        const profiles = (Store.state.data && Array.isArray(Store.state.data.profiles) && Store.state.data.profiles.length > 0)
-            ? Store.state.data.profiles
-            : Store.initialData.profiles;
-        let profile = null;
-        if (Store.state.selectedObservationProfileId) {
-            profile = profiles.find(p => p.id === Store.state.selectedObservationProfileId);
-        }
-        if (!profile && Store.state.currentUser && Store.state.currentUser.registro) {
-            profile = profiles.find(p => p.registro === Store.state.currentUser.registro);
-        }
-        if (!profile) profile = profiles[0] || Store.initialData.profiles[0];
+        const profile = Store.getActiveStudentProfile() || Store.initialData.profiles[0];
 
         container.innerHTML = `
             <div class="page-header">
                 <div>
                     <h1 class="page-title">Carga de Entregables y Borradores de Proyecto de Grado</h1>
-                    <p class="page-subtitle">Modalidad: ${profile.modalidad} • Postulante: <strong>${profile.student}</strong> (Reg. ${profile.registro}) • Asesor: <strong>${profile.tutor_name || 'Ing. Rolando Antoni Martínez Canedo'}</strong></p>
+                    <p class="page-subtitle">Modalidad: ${profile.modalidad} • Postulante: <strong>${profile.student}</strong> (Reg. ${profile.registro}) • Asesor: <strong>${profile.tutor_name || 'Pendiente de Asignación'}</strong></p>
                 </div>
             </div>
 
@@ -673,7 +665,7 @@ const StudentView = {
                 compFiles: compFilesToSave
             });
 
-            alert(`✅ ¡Entregable "${delTitle}" subido físicamente con éxito al servidor universitario!\n\n⭐ Archivo Principal: ${mainFileToSave.name} (${mainFileToSave.size})\n📎 Archivos Complementarios: ${compFilesToSave.length}\nRuta de almacenamiento: ${mainFileToSave.url}\n\nEl Docente Asesor (${profile.tutor_name || 'Ing. Rolando Antoni Martínez Canedo'}) ya puede examinar el archivo real en su visor integrado.`);
+            alert(`✅ ¡Entregable "${delTitle}" subido físicamente con éxito al servidor universitario!\n\n⭐ Archivo Principal: ${mainFileToSave.name} (${mainFileToSave.size})\n📎 Archivos Complementarios: ${compFilesToSave.length}\nRuta de almacenamiento: ${mainFileToSave.url}\n\nEl Docente Asesor (${profile.tutor_name || 'Pendiente de Asignación'}) ya puede examinar el archivo real en su visor integrado.`);
             Store.setView('student-timeline');
         });
     },
@@ -706,7 +698,7 @@ const StudentView = {
             <div class="page-header">
                 <div>
                     <h1 class="page-title">Historial de Observaciones Pedagógicas del Asesor</h1>
-                    <p class="page-subtitle">Postulante Consultado: <strong>${profile.student}</strong> (Reg. ${profile.registro}) • Asesor: <strong>${profile.tutor_name || 'Ing. Rolando Antoni Martínez Canedo'}</strong> • Modalidad: ${profile.modalidad}</p>
+                    <p class="page-subtitle">Postulante Consultado: <strong>${profile.student}</strong> (Reg. ${profile.registro}) • Asesor: <strong>${profile.tutor_name || 'Pendiente de Asignación'}</strong> • Modalidad: ${profile.modalidad}</p>
                 </div>
                 <div class="page-actions">
                     <button class="btn btn-secondary" onclick="Store.setView('student-timeline')">

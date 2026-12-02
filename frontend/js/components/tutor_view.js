@@ -22,17 +22,31 @@ const TutorView = {
         }
     },
 
+    getTutorTheses() {
+        const tutor = Store.state.currentUser;
+        const allProfiles = Store.state.data.profiles || [];
+        if (tutor && tutor.role === 'DOCENTE_TUTOR') {
+            return allProfiles.filter(p => p.tutor_username === tutor.username);
+        }
+        return allProfiles;
+    },
+
+    getSelectedTutorProfile() {
+        const myTheses = this.getTutorTheses();
+        if (myTheses.length === 0) return null;
+        return myTheses.find(p => p.id === this.selectedProfileId) || myTheses[0];
+    },
+
     // 1. Tutor Assigned Theses Inbox
     async renderInbox(container) {
         const tutor = Store.state.currentUser;
-        const allProfiles = Store.state.data.profiles;
-        const myTheses = allProfiles.filter(p => p.tutor_username === tutor.username || p.id === 1);
+        const myTheses = this.getTutorTheses();
 
         container.innerHTML = `
             <div class="page-header">
                 <div>
                     <h1 class="page-title">Bandeja de Proyectos de Grado Asignados</h1>
-                    <p class="page-subtitle">Docente Asesor: <strong>${tutor.name}</strong> (${tutor.department}) • Plazas: 3 / ${tutor.quota_max || 5}</p>
+                    <p class="page-subtitle">Docente Asesor: <strong>${tutor.name}</strong> (${tutor.department}) • Plazas: ${tutor.quota_actual ?? myTheses.length} / ${tutor.quota_max || 5}</p>
                 </div>
             </div>
 
@@ -78,8 +92,14 @@ const TutorView = {
                             </tr>
                         </thead>
                         <tbody>
-                            ${myTheses.map(thesis => {
-                                const lastCh = thesis.chapters[0] || { title: 'Sin entregas', version: '-', status: '-' };
+                            ${myTheses.length === 0 ? `
+                                <tr>
+                                    <td colspan="6" style="text-align: center; padding: 32px; color: #64748b;">
+                                        No tiene proyectos de grado asignados actualmente bajo su tutoría.
+                                    </td>
+                                </tr>
+                            ` : myTheses.map(thesis => {
+                                const lastCh = (thesis.chapters && thesis.chapters[0]) || { id: 0, title: 'Sin entregas', version: '-', status: '-' };
                                 return `
                                 <tr>
                                     <td>
@@ -125,8 +145,27 @@ const TutorView = {
 
     // 2. Embedded Document Reviewer View
     async renderReviewer(container) {
-        const profile = Store.state.data.profiles.find(p => p.id === this.selectedProfileId) || Store.state.data.profiles[0];
-        const deliverable = profile.chapters.find(c => c.id === this.selectedDeliverableId) || profile.chapters[0];
+        const profile = this.getSelectedTutorProfile();
+        if (!profile) {
+            container.innerHTML = `
+                <div class="card" style="margin: 20px 0; text-align: center; padding: 40px;">
+                    <h2 style="color: var(--primary); margin-bottom: 8px;">Sin Proyectos Asignados</h2>
+                    <p style="color: #64748b;">Actualmente no tiene expedientes de Proyecto de Grado asignados para revisar.</p>
+                </div>
+            `;
+            return;
+        }
+        const deliverable = (profile.chapters || []).find(c => c.id === this.selectedDeliverableId) || (profile.chapters && profile.chapters[0]);
+        if (!deliverable) {
+            container.innerHTML = `
+                <div class="card" style="margin: 20px 0; text-align: center; padding: 40px;">
+                    <h2 style="color: var(--primary); margin-bottom: 8px;">Sin Entregables Subidos</h2>
+                    <p style="color: #64748b;">El postulante <strong>${profile.student}</strong> aún no ha subido documentos en su expediente.</p>
+                    <button class="btn btn-secondary" style="margin-top: 14px;" onclick="Store.setView('tutor-inbox')">⬅ Volver a Bandeja</button>
+                </div>
+            `;
+            return;
+        }
 
         const getTypeLabel = (t) => {
             switch(t) {
@@ -436,7 +475,17 @@ const TutorView = {
 
     // 3. Official Dictum View (Visto Bueno Oficial F-FICCT-08)
     async renderDictamen(container) {
-        const profile = Store.state.data.profiles.find(p => p.id === this.selectedProfileId) || Store.state.data.profiles[0];
+        const profile = this.getSelectedTutorProfile();
+        if (!profile || !profile.chapters || profile.chapters.length === 0) {
+            container.innerHTML = `
+                <div class="card" style="margin: 20px 0; text-align: center; padding: 40px;">
+                    <h2 style="color: var(--primary); margin-bottom: 8px;">Sin Entregables para Dictamen</h2>
+                    <p style="color: #64748b;">No hay un entregable seleccionado o asignado bajo su tutoría para emitir dictamen.</p>
+                    <button class="btn btn-secondary" style="margin-top: 14px;" onclick="Store.setView('tutor-inbox')">⬅ Volver a Bandeja</button>
+                </div>
+            `;
+            return;
+        }
         const deliverable = profile.chapters.find(c => c.id === this.selectedDeliverableId) || profile.chapters[0];
 
         container.innerHTML = `

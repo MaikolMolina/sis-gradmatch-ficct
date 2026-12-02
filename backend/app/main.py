@@ -404,22 +404,43 @@ async def sync_thesis(request: Request):
 
 @app.post("/api/v1/thesis/deliverable")
 async def add_or_update_deliverable(request: Request):
-    """Agrega o actualiza un entregable en el expediente oficial."""
+    """Agrega o actualiza un entregable en el expediente oficial del estudiante correspondiente."""
     draft = await request.json()
-    state = _load_thesis_state()
+    student_reg = str(draft.get("studentRegistro") or "220011559")
+    student_name = draft.get("studentName") or "Molina Cortez Maikol Anthony"
+    tutor_name = draft.get("tutorName") or "Docente Tutor"
+
+    if student_reg == "220011559":
+        state = _load_thesis_state()
+    else:
+        per_student_file = os.path.join(base_dir, "storage", f"thesis_state_{student_reg}.json")
+        if os.path.exists(per_student_file):
+            try:
+                with open(per_student_file, "r", encoding="utf-8") as f:
+                    state = json.load(f)
+            except Exception:
+                state = {"studentName": student_name, "studentRegistro": student_reg, "tutorName": tutor_name, "chapters": []}
+        else:
+            state = {"studentName": student_name, "studentRegistro": student_reg, "tutorName": tutor_name, "chapters": []}
+
     chapters = state.get("chapters", [])
-    
     draft_id = draft.get("id")
     existing_idx = next((i for i, c in enumerate(chapters) if c.get("id") == draft_id), None)
-    
+
     if existing_idx is not None:
         chapters[existing_idx] = draft
     else:
         chapters.insert(0, draft)
-        
+
     state["chapters"] = chapters
     state["status"] = "EN_REVISION"
-    _save_thesis_state(state)
+    if student_reg == "220011559":
+        _save_thesis_state(state)
+    else:
+        per_student_file = os.path.join(base_dir, "storage", f"thesis_state_{student_reg}.json")
+        os.makedirs(os.path.dirname(per_student_file), exist_ok=True)
+        with open(per_student_file, "w", encoding="utf-8") as f:
+            json.dump(state, f, ensure_ascii=False, indent=2)
 
     # Notificación Push al Tutor y Dirección
     try:
@@ -427,7 +448,7 @@ async def add_or_update_deliverable(request: Request):
         d_title = draft.get("title", "Entregable de Grado")
         send_push_notification(SendPushRequest(
             title="📥 Nueva Entrega de Tesista",
-            body=f"El estudiante {state.get('studentName', 'Molina Maikol')} ha presentado '{d_title}' para tu revisión.",
+            body=f"El estudiante {student_name} (Reg. {student_reg}) ha presentado '{d_title}' para revisión de {tutor_name}.",
             target_role="DOCENTE_TUTOR",
             action_url="/portal/#tutor-reviewer"
         ))
@@ -441,9 +462,24 @@ async def add_or_update_deliverable(request: Request):
 
 @app.post("/api/v1/thesis/profile")
 async def update_student_profile(request: Request):
-    """Actualiza el título y datos de postulación del perfil del estudiante."""
+    """Actualiza el título y datos de postulación del perfil del estudiante correspondiente."""
     data = await request.json()
-    state = _load_thesis_state()
+    student_reg = str(data.get("studentRegistro") or "220011559")
+    student_name = data.get("studentName") or "Molina Cortez Maikol Anthony"
+
+    if student_reg == "220011559":
+        state = _load_thesis_state()
+    else:
+        per_student_file = os.path.join(base_dir, "storage", f"thesis_state_{student_reg}.json")
+        if os.path.exists(per_student_file):
+            try:
+                with open(per_student_file, "r", encoding="utf-8") as f:
+                    state = json.load(f)
+            except Exception:
+                state = {"studentName": student_name, "studentRegistro": student_reg, "chapters": []}
+        else:
+            state = {"studentName": student_name, "studentRegistro": student_reg, "chapters": []}
+
     if data.get("title"):
         state["title"] = data["title"]
     if data.get("abstract"):
@@ -452,8 +488,15 @@ async def update_student_profile(request: Request):
         state["profileFileUrl"] = data["fileUrl"]
     if data.get("fileName"):
         state["profileFileName"] = data["fileName"]
-        
-    _save_thesis_state(state)
+
+    if student_reg == "220011559":
+        _save_thesis_state(state)
+    else:
+        per_student_file = os.path.join(base_dir, "storage", f"thesis_state_{student_reg}.json")
+        os.makedirs(os.path.dirname(per_student_file), exist_ok=True)
+        with open(per_student_file, "w", encoding="utf-8") as f:
+            json.dump(state, f, ensure_ascii=False, indent=2)
+
     return JSONResponse(
         content=state,
         headers={"Cache-Control": "no-cache, no-store, must-revalidate"}

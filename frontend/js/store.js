@@ -727,15 +727,50 @@ const Store = {
         return this.addObservation({ profileId, deliverableId, type, page, section, comment });
     },
 
+    // Helper: Resolve active student's own profile (never hardcode Maikol's registro for other students)
+    getActiveStudentProfile() {
+        const profiles = (this.state.data && Array.isArray(this.state.data.profiles))
+            ? this.state.data.profiles
+            : [];
+        const user = this.state.currentUser;
+        if (user && user.registro) {
+            let match = profiles.find(p => p.registro === user.registro);
+            if (match) return match;
+            if (user.role === 'ESTUDIANTE') {
+                match = {
+                    id: Date.now(),
+                    student: user.name,
+                    registro: user.registro,
+                    modalidad: user.modalidad || 'Proyecto de Grado',
+                    condicion: user.condicion || 'Egresado Habilitado (Malla 100%)',
+                    plazo_dias: 180,
+                    fecha_limite: 'Pendiente',
+                    title: `Proyecto de Grado - ${user.name}`,
+                    abstract: '',
+                    areas: [],
+                    status: 'PENDIENTE_ASIGNACION',
+                    tutor_username: null,
+                    tutor_name: null,
+                    resolution: null,
+                    assigned_date: null,
+                    chapters: []
+                };
+                this.state.data.profiles.push(match);
+                return match;
+            }
+        }
+        return profiles[0] || null;
+    },
+
     // 5. Student Submits Multi-type, Multi-file Delivery
     submitStudentDelivery({ deliveryType, number, title, version, notes, mainFile, compFiles }) {
-        const profile = this.state.data.profiles.find(p => p.registro === '220011559') || this.state.data.profiles[0];
+        const profile = this.getActiveStudentProfile();
         if (!profile) return null;
 
         const num = parseInt(number) || (deliveryType === 'COMPLETO' ? 0 : Date.now());
         const today = new Date().toLocaleDateString('es-BO');
 
-        const cleanSafeName = mainFile && mainFile.safe_name ? mainFile.safe_name : (mainFile && mainFile.name ? mainFile.name.replace(/\s+/g, '_') : 'Borrador_Tesis_Molina.pdf');
+        const cleanSafeName = mainFile && mainFile.safe_name ? mainFile.safe_name : (mainFile && mainFile.name ? mainFile.name.replace(/\s+/g, '_') : `Borrador_Tesis_${profile.registro}.pdf`);
         const rawFileName = mainFile && mainFile.name ? mainFile.name : cleanSafeName;
 
         const newDelivery = {
@@ -782,6 +817,11 @@ const Store = {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     id: newDelivery.id,
+                    profileId: profile.id,
+                    studentName: profile.student,
+                    studentRegistro: profile.registro,
+                    tutorUsername: profile.tutor_username,
+                    tutorName: profile.tutor_name,
                     deliverableType: newDelivery.type,
                     chapterNumber: newDelivery.number,
                     title: newDelivery.title,
@@ -811,14 +851,14 @@ const Store = {
 
     // 6. Submit New Graduation Profile (Perfil de Proyecto de Grado)
     submitStudentProfile({ title, abstract, areas, fileName, fileUrl, downloadUrl, viewUrl, safeName, fileSize }) {
-        const profile = this.state.data.profiles.find(p => p.registro === '220011559') || this.state.data.profiles[0];
+        const profile = this.getActiveStudentProfile();
         if (!profile) return null;
 
         profile.title = title || profile.title;
         profile.abstract = abstract || profile.abstract;
         if (areas && areas.length > 0) profile.areas = areas;
 
-        const cleanSafe = safeName || (fileName ? fileName.replace(/\s+/g, '_') : 'Perfil_Proyecto_Grado_Molina.pdf');
+        const cleanSafe = safeName || (fileName ? fileName.replace(/\s+/g, '_') : `Perfil_Proyecto_Grado_${profile.registro}.pdf`);
         const rawName = fileName || cleanSafe;
 
         profile.profile_file_name = rawName;
@@ -861,6 +901,11 @@ const Store = {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
+                    profileId: profile.id,
+                    studentName: profile.student,
+                    studentRegistro: profile.registro,
+                    tutorUsername: profile.tutor_username,
+                    tutorName: profile.tutor_name,
                     title: profile.title,
                     abstract: profile.abstract,
                     fileName: profile.profile_file_name,
@@ -876,10 +921,15 @@ const Store = {
 
     // 6.1 Quick Update of any chapter's physical file
     quickUpdateChapterFile(chapterId, fileData) {
-        const profile = this.state.data.profiles.find(p => p.registro === '220011559') || this.state.data.profiles[0];
+        const chIdInt = parseInt(chapterId);
+        let profile = this.getActiveStudentProfile();
+        if (profile && !profile.chapters.some(c => c.id === chIdInt)) {
+            const owner = this.state.data.profiles.find(p => (p.chapters || []).some(c => c.id === chIdInt));
+            if (owner) profile = owner;
+        }
         if (!profile) return null;
 
-        const ch = profile.chapters.find(c => c.id === parseInt(chapterId));
+        const ch = profile.chapters.find(c => c.id === chIdInt);
         if (!ch) return null;
 
         ch.file_name = fileData.filename;
@@ -909,6 +959,11 @@ const Store = {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     id: ch.id,
+                    profileId: profile.id,
+                    studentName: profile.student,
+                    studentRegistro: profile.registro,
+                    tutorUsername: profile.tutor_username,
+                    tutorName: profile.tutor_name,
                     deliverableType: ch.type,
                     chapterNumber: ch.number,
                     title: ch.title,
