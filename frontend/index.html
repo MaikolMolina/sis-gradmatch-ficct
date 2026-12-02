@@ -18,21 +18,53 @@
 <body class="theme-light">
     <!-- Top Header -->
     <header class="app-header">
-        <div class="header-left">
-            <div class="brand-logo">
-                <span class="logo-icon">🎓</span>
-                <div class="brand-info">
-                    <span class="brand-title">SIS-GradMatch</span>
-                    <span class="brand-sub">FICCT • UAGRM</span>
+        <div class="header-top-row">
+            <div class="header-left">
+                <div class="brand-logo">
+                    <span class="logo-icon">🎓</span>
+                    <div class="brand-info">
+                        <span class="brand-title">SIS-GradMatch</span>
+                        <span class="brand-sub">FICCT • UAGRM</span>
+                    </div>
+                </div>
+                <div class="system-badge">
+                    <span class="badge-dot"></span>
+                    <span class="badge-text" id="backend-status">Conectando API...</span>
                 </div>
             </div>
-            <div class="system-badge">
-                <span class="badge-dot"></span>
-                <span class="badge-text" id="backend-status">Conectando API...</span>
+
+            <div class="header-right">
+                <div class="header-actions-group">
+                    <button class="nav-link-btn btn-outline-slate" onclick="CookieConsent.showTermsModal()" title="Ver Términos y Condiciones Académicos FICCT">
+                        📜 Términos
+                    </button>
+                    <a href="/api/v1/download/apk" download="SIS-GradMatch-UAGRM.apk" class="nav-link-btn btn-apk" title="Descargar APK Android para celulares de estudiantes">
+                        📲 Descargar APK
+                    </a>
+                    <button class="nav-link-btn btn-outline-blue" onclick="PushNotifications.requestPermissionAndSubscribe()" title="Activar Notificaciones Push">
+                        🔔 Alertas Push
+                    </button>
+                    <button class="nav-link-btn btn-dl" onclick="VoiceAgent.openDeepLearningModal()" title="Analizar y clasificar temas de tesis con Deep Learning">
+                        🧠 Clasificador DL
+                    </button>
+                    <button class="nav-link-btn btn-agent" onclick="VoiceAgent.toggleAgentPanel()" title="Hablar con GradAgent IA o Solicitar Reporte por Voz">
+                        🎙️ Agente IA
+                    </button>
+                    <a href="../sitio_web_corporativo/index.html" class="nav-link-btn" title="Ir al Sitio Corporativo y Chatbot GradBot">
+                        🌐 Sitio Corporativo
+                    </a>
+                </div>
+                <div class="user-profile-menu">
+                    <div class="user-avatar" id="current-user-avatar">DM</div>
+                    <div class="user-meta">
+                        <span class="user-name" id="current-user-name">Director Sistemas</span>
+                        <span class="user-role-label" id="current-user-role">DIRECTOR_CARRERA</span>
+                    </div>
+                </div>
             </div>
         </div>
 
-        <div class="header-center">
+        <div class="header-demo-row">
             <!-- Quick Demo Role Switcher -->
             <div class="role-switcher-container">
                 <span class="switcher-label">Simular Usuario Demo:</span>
@@ -47,42 +79,14 @@
                         👨‍💻 Tutor (Lic. Luis Vargas)
                     </button>
                     <button class="role-pill" data-role="ESTUDIANTE" data-user="estudiante.molina" title="Molina Cortez Maikol Anthony - Postulante de Grado">
-                        👨‍🎓 Estudiante (Maikol Molina)
+                        👨‍🎓 Est. Maikol Molina
                     </button>
                     <button class="role-pill" data-role="ESTUDIANTE" data-user="estudiante.condori" title="Condori Flores Carlos - Postulante Redes y Telecomunicaciones">
-                        👨‍🎓 Estudiante (Carlos Condori)
+                        👨‍🎓 Est. Carlos Condori
                     </button>
                     <button class="role-pill" data-role="ESTUDIANTE" data-user="estudiante.guzman" title="Guzmán Silva Andrea - Postulante Sistemas">
-                        👩‍🎓 Estudiante (Andrea Guzmán)
+                        👩‍🎓 Est. Andrea Guzmán
                     </button>
-                </div>
-            </div>
-        </div>
-
-        <div class="header-right">
-            <button class="nav-link-btn" onclick="CookieConsent.showTermsModal()" title="Ver Términos y Condiciones Académicos FICCT" style="background: transparent; border: 1px solid #cbd5e1; cursor: pointer; color: #475569; font-size: 0.75rem;">
-                📜 Términos
-            </button>
-            <a href="/api/v1/download/apk" download="SIS-GradMatch-UAGRM.apk" class="nav-link-btn" title="Descargar APK Android para celulares de estudiantes" style="background: #10b981; color: white; border: none; font-size: 0.75rem; font-weight: 600;">
-                📲 Descargar APK
-            </a>
-            <button class="nav-link-btn" onclick="PushNotifications.requestPermissionAndSubscribe()" title="Activar Notificaciones Push" style="background: transparent; border: 1px solid #cbd5e1; cursor: pointer; color: #2563eb; font-size: 0.75rem;">
-                🔔 Alertas Push
-            </button>
-            <button class="nav-link-btn" onclick="VoiceAgent.openDeepLearningModal()" title="Analizar y clasificar temas de tesis con Deep Learning" style="background: linear-gradient(135deg, #7c3aed, #4f46e5); color: white; border: none; font-size: 0.75rem; font-weight: 600;">
-                🧠 Clasificador DL
-            </button>
-            <button class="nav-link-btn" onclick="VoiceAgent.toggleAgentPanel()" title="Hablar con GradAgent IA o Solicitar Reporte por Voz" style="background: linear-gradient(135deg, #1e3a8a, #2563eb); color: white; border: none; font-size: 0.75rem; font-weight: 600;">
-                🎙️ Agente IA
-            </button>
-            <a href="../sitio_web_corporativo/index.html" class="nav-link-btn" title="Ir al Sitio Corporativo y Chatbot GradBot">
-                🌐 Sitio Corporativo
-            </a>
-            <div class="user-profile-menu">
-                <div class="user-avatar" id="current-user-avatar">DM</div>
-                <div class="user-meta">
-                    <span class="user-name" id="current-user-name">Director Sistemas</span>
-                    <span class="user-role-label" id="current-user-role">DIRECTOR_CARRERA</span>
                 </div>
             </div>
         </div>
